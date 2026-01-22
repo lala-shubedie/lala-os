@@ -1,0 +1,390 @@
+import os
+import sys
+import time
+import platform
+import socket
+import getpass
+from colorama import init, Fore, Style
+
+init(autoreset=True)
+
+# -----------------------
+# Farben
+# -----------------------
+COLOR_PROMPT = Fore.GREEN
+COLOR_TEXT = Fore.WHITE
+COLOR_ERROR = Fore.RED
+COLOR_INFO = Fore.CYAN
+COLOR_TITLE = Fore.MAGENTA
+
+# -----------------------
+# Bootanimation
+# -----------------------
+def boot_animation():
+    boot_text = [
+        "II            IIII      II            IIII          IIIIIIIIII     IIIIIIII        ",
+        "II           II  II     II           II  II         II      II    II               ",
+        "II          II    II    II          II    II   ==== II      II ==  IIIIIII         ",
+        "II         IIIIIIIIII   II         IIIIIIIIII       II      II           II        ",
+        "IIIIIIII  II        II  IIIIIIII  II        II      IIIIIIIIII    IIIIIIIII        ",
+        "",
+        "Booting LALA-OS v1.0...",
+        "Loading modules...",
+        "Initializing filesystem...",
+        "Starting shell..."
+    ]
+
+    for line in boot_text:
+        print(COLOR_TITLE + line)
+        time.sleep(0.3)
+
+    # Ladepunkte animieren
+    print(COLOR_INFO, end="")
+    for i in range(10):
+        sys.stdout.write(".")
+        sys.stdout.flush()
+        time.sleep(0.2)
+    print("\n" + COLOR_INFO + "Willkommen bei LALA-OS!\n")
+    time.sleep(0.5)
+
+# -----------------------
+# Editor
+# -----------------------
+def cmd_edit(args):
+    if not args:
+        print(COLOR_ERROR + "edit: Dateiname fehlt")
+        return
+
+    filename = args[0]
+    lines = []
+
+    if os.path.exists(filename):
+        with open(filename, "r") as f:
+            lines = f.read().splitlines()
+        print(COLOR_INFO + f"{filename} geladen ({len(lines)} Zeilen).")
+    else:
+        print(COLOR_INFO + f"{filename} wird neu erstellt.")
+
+    print(COLOR_INFO + """
+Editor Befehle:
+  SAVE                 - Speichern
+  EXIT                 - Beenden ohne speichern
+  DEL <n>              - Löscht Zeile n
+  REPLACE <n> <Text>   - Ersetzt Zeile n
+  SHOW                 - Zeigt alle Zeilen mit Nummern
+Tip: Normale Texteingabe fügt neue Zeilen hinzu
+""")
+
+    while True:
+        inp = input(COLOR_PROMPT + "edit> " + Style.RESET_ALL).strip()
+
+        if inp.upper() == "EXIT":
+            print(COLOR_INFO + "Beendet ohne speichern")
+            break
+        elif inp.upper() == "SAVE":
+            with open(filename, "w") as f:
+                f.write("\n".join(lines))
+            print(COLOR_INFO + f"{filename} gespeichert!")
+            break
+        elif inp.upper() == "SHOW":
+            if not lines:
+                print(COLOR_INFO + "(Datei ist leer)")
+            for i, line in enumerate(lines, start=1):
+                print(f"{i}: {line}")
+        elif inp.upper().startswith("DEL "):
+            parts = inp.split()
+            if len(parts) != 2 or not parts[1].isdigit():
+                print(COLOR_ERROR + "DEL <Zeile>")
+                continue
+            idx = int(parts[1]) - 1
+            if 0 <= idx < len(lines):
+                removed = lines.pop(idx)
+                print(COLOR_INFO + f"Zeile {idx+1} gelöscht: {removed}")
+            else:
+                print(COLOR_ERROR + "Ungültige Zeile")
+        elif inp.upper().startswith("REPLACE "):
+            parts = inp.split(maxsplit=2)
+            if len(parts) < 3 or not parts[1].isdigit():
+                print(COLOR_ERROR + "REPLACE <Zeile> <Text>")
+                continue
+            idx = int(parts[1]) - 1
+            if 0 <= idx < len(lines):
+                lines[idx] = parts[2]
+                print(COLOR_INFO + f"Zeile {idx+1} ersetzt")
+            else:
+                print(COLOR_ERROR + "Ungültige Zeile")
+        else:
+            lines.append(inp)
+
+# -----------------------
+# Grundbefehle
+# -----------------------
+def cmd_help(args):
+    print(COLOR_INFO + """
+========================================
+            LALA-OS – HELP
+========================================
+Befehle:
+  help            Zeigt diese Hilfe
+  clear           Bildschirm leeren
+  exit            LALA-OS beenden
+
+Datei & Ordner:
+  ls              Dateien und Ordner anzeigen
+  cd <ordner>     Ordner wechseln
+  pwd             Aktuellen Pfad anzeigen
+  mkdir <name>    Ordner erstellen
+  touch <name>    Datei erstellen
+  cat <datei>     Datei anzeigen
+  rm <datei>      Datei löschen
+  edit <datei>    Texteditor
+  lalafetch       Systeminformationen anzeigen
+
+Text & Rechnen:
+  echo <text>     Text ausgeben
+  print <text>    Text ausgeben
+  add <a> <b>     Addiert zwei Zahlen
+  calc <expr>     Rechnet Ausdruck (z.B. 5*3)
+
+Datum & Zeit:
+  time            Uhrzeit anzeigen
+  date            Datum anzeigen
+
+Benutzer & System:
+  whoami          Benutzername anzeigen
+  color <name>    Prompt-Farbe ändern
+========================================
+""")
+
+def cmd_clear(args):
+    os.system("cls" if os.name == "nt" else "clear")
+
+def cmd_exit(args):
+    print(COLOR_INFO + "LALA-OS wird beendet...")
+    sys.exit()
+
+def cmd_ls(args):
+    for item in os.listdir():
+        print(COLOR_TEXT + item)
+
+def cmd_cd(args):
+    if not args:
+        print(COLOR_ERROR + "cd: Ordner fehlt")
+        return
+    try:
+        os.chdir(args[0])
+    except FileNotFoundError:
+        print(COLOR_ERROR + "Ordner nicht gefunden")
+
+def cmd_pwd(args):
+    print(COLOR_TEXT + os.getcwd())
+
+def cmd_mkdir(args):
+    if not args:
+        print(COLOR_ERROR + "mkdir: Name fehlt")
+        return
+    os.mkdir(args[0])
+
+def cmd_touch(args):
+    if not args:
+        print(COLOR_ERROR + "touch: Name fehlt")
+        return
+    open(args[0], "a").close()
+
+def cmd_cat(args):
+    if not args:
+        print(COLOR_ERROR + "cat: Datei fehlt")
+        return
+    try:
+        with open(args[0], "r") as f:
+            print(COLOR_TEXT + f.read())
+    except FileNotFoundError:
+        print(COLOR_ERROR + "Datei nicht gefunden")
+
+def cmd_rm(args):
+    if not args:
+        print(COLOR_ERROR + "rm: Datei fehlt")
+        return
+    try:
+        os.remove(args[0])
+        print(COLOR_INFO + f"{args[0]} gelöscht")
+    except FileNotFoundError:
+        print(COLOR_ERROR + "Datei nicht gefunden")
+
+def cmd_echo(args):
+    print(COLOR_TEXT + " ".join(args))
+
+def cmd_print(args):
+    print(COLOR_TEXT + " ".join(args))
+
+def cmd_add(args):
+    if len(args) < 2:
+        print(COLOR_ERROR + "add: Zwei Zahlen nötig")
+        return
+    try:
+        a = float(args[0])
+        b = float(args[1])
+        print(COLOR_TEXT + str(a + b))
+    except ValueError:
+        print(COLOR_ERROR + "add: Nur Zahlen erlaubt")
+
+def cmd_calc(args):
+    try:
+        expr = " ".join(args)
+        print(COLOR_TEXT + str(eval(expr)))
+    except:
+        print(COLOR_ERROR + "calc: Ungültiger Ausdruck")
+
+def cmd_time(args):
+    print(COLOR_TEXT + time.strftime("%H:%M:%S"))
+
+def cmd_date(args):
+    print(COLOR_TEXT + time.strftime("%d.%m.%Y"))
+
+def cmd_whoami(args):
+    print(COLOR_TEXT + (os.getlogin() if hasattr(os, "getlogin") else "user"))
+
+def cmd_color(args):
+    global COLOR_PROMPT
+    colors = {
+        "green": Fore.GREEN,
+        "red": Fore.RED,
+        "blue": Fore.BLUE,
+        "yellow": Fore.YELLOW,
+        "cyan": Fore.CYAN,
+        "white": Fore.WHITE,
+        "magenta": Fore.MAGENTA
+    }
+    if not args or args[0] not in colors:
+        print(COLOR_INFO + "Farben: green, red, blue, yellow, cyan, white, magenta")
+        return
+    COLOR_PROMPT = colors[args[0]]
+    print(COLOR_INFO + f"Prompt-Farbe geändert zu {args[0]}")
+
+# -----------------------
+# Lalafetch
+# -----------------------
+def cmd_lalafetch(args):
+    # ASCII-Art Logo LALA-OS
+    logo = r"""                                                                            
+      ⠀⠀⠀⠀⠀⠀⠀⠠⡧⠀⠀⠀⠄⠀⣆
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢠⣿⡄⠀⠀⠀⢺⠂⠀⠀⠀⢀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢠⣿⣿⣧
+⠀⠐⠗⠀⠀⠀⠀⠁⠀⠀⠀⣼⣿⡏⣿⣷⡀⠀⠄⠀⠀⠀⠀⠀⠀⠀⠐⠺⠂⠀⠀⠀⠀⠀⠀⠄
+⠤⣤⣤⣤⣤⣤⣤⣤⣤⣿⣿⠇⠀⢿⣿⣿⣷⣶⣶⣶⣶⣶⣶⣶⣶⣶⣶⣶⣶⣶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒
+⠀⠀⠘⢿⣿⣿⣟⠛⠛⠛⠛⠀⠀⠀⠛⠛⠛⠛⠋⠉⠉⠉
+⠀⠀⠁⠀⠈⠛⣿⣿⣦
+⠀⠀⠀⠀⠀⠀⠀⢹⣿⡿
+⠀⠀⠀⠠⡧⠀⠀⣾⣿⠁⢀⣤⣾⣦⡀
+⠀⠠⠀⠀⠀⠀⣸⣿⢇⣶⣿⠟⠙⠻⣿⣄
+⠀⠀⠀⠀⠀⢠⣿⣿⠿⠋⠁⠀⠀⠀⠀⠉⠳⡄
+⠀⠀⠀⠀⠀⡿⠋⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈
+    """
+
+    user = getpass.getuser()
+    host = socket.gethostname()
+    os_name = f"{platform.system()} {platform.release()}"
+    python_ver = platform.python_version()
+    cwd = os.getcwd()
+    current_time = time.strftime("%H:%M:%S")
+    current_date = time.strftime("%d.%m.%Y")
+
+    # Speicher-Infos (nur Standardbibliothek)
+    total_mem = free_mem = None
+    try:
+        if os.name == "posix":
+            with open("/proc/meminfo") as f:
+                meminfo = f.read()
+            for line in meminfo.splitlines():
+                if "MemTotal" in line:
+                    total_mem = int(line.split()[1]) // 1024
+                if "MemAvailable" in line:
+                    free_mem = int(line.split()[1]) // 1024
+        elif os.name == "nt":
+            import ctypes
+            class MEMORYSTATUS(ctypes.Structure):
+                _fields_ = [("dwLength", ctypes.c_ulong),
+                            ("dwMemoryLoad", ctypes.c_ulong),
+                            ("ullTotalPhys", ctypes.c_ulonglong),
+                            ("ullAvailPhys", ctypes.c_ulonglong),
+                            ("ullTotalPageFile", ctypes.c_ulonglong),
+                            ("ullAvailPageFile", ctypes.c_ulonglong),
+                            ("ullTotalVirtual", ctypes.c_ulonglong),
+                            ("ullAvailVirtual", ctypes.c_ulonglong),
+                            ("sullAvailExtendedVirtual", ctypes.c_ulonglong)]
+            memoryStatus = MEMORYSTATUS()
+            memoryStatus.dwLength = ctypes.sizeof(MEMORYSTATUS)
+            ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(memoryStatus))
+            total_mem = memoryStatus.ullTotalPhys // (1024*1024)
+            free_mem = memoryStatus.ullAvailPhys // (1024*1024)
+    except:
+        total_mem = free_mem = None
+
+    # Ausgabe
+    print(COLOR_INFO + logo)
+    print(COLOR_INFO + "========================================")
+    print(COLOR_INFO + f"User:      {user}")
+    print(COLOR_INFO + f"Hostname:  {host}")
+    print(COLOR_INFO + f"OS:        {os_name}")
+    print(COLOR_INFO + f"Python:    {python_ver}")
+    print(COLOR_INFO + f"CWD:       {cwd}")
+    print(COLOR_INFO + f"Time:      {current_time}")
+    print(COLOR_INFO + f"Date:      {current_date}")
+    if total_mem and free_mem:
+        print(COLOR_INFO + f"Memory:    {free_mem} MB free / {total_mem} MB total")
+    print(COLOR_INFO + "========================================\n")
+
+# -----------------------
+# Befehle registrieren
+# -----------------------
+COMMANDS = {
+    "help": cmd_help,
+    "clear": cmd_clear,
+    "exit": cmd_exit,
+    "ls": cmd_ls,
+    "cd": cmd_cd,
+    "pwd": cmd_pwd,
+    "mkdir": cmd_mkdir,
+    "touch": cmd_touch,
+    "cat": cmd_cat,
+    "rm": cmd_rm,
+    "edit": cmd_edit,
+    "echo": cmd_echo,
+    "print": cmd_print,
+    "add": cmd_add,
+    "calc": cmd_calc,
+    "time": cmd_time,
+    "date": cmd_date,
+    "whoami": cmd_whoami,
+    "color": cmd_color,
+    "lalafetch": cmd_lalafetch
+}
+
+# -----------------------
+# Shell
+# -----------------------
+def shell():
+    boot_animation()
+    while True:
+        try:
+            user_input = input(COLOR_PROMPT + f"{os.getcwd()} >>> " + Style.RESET_ALL).strip()
+            if not user_input:
+                continue
+            parts = user_input.split()
+            cmd = parts[0]
+            args = parts[1:]
+            if cmd in COMMANDS:
+                COMMANDS[cmd](args)
+            else:
+                print(COLOR_ERROR + "Unbekannter Befehl")
+        except KeyboardInterrupt:
+            print("\n" + COLOR_INFO + "Nutze 'exit' zum Beenden")
+        except Exception as e:
+            print(COLOR_ERROR + f"Fehler: {e}")
+
+# -----------------------
+# Start LALA-OS
+# -----------------------
+if __name__ == "__main__":
+    shell()
+
