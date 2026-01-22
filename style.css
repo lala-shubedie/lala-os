@@ -1,52 +1,93 @@
-body {
+
+/* Reset & Basics */
+* {
     margin: 0;
-    font-family: monospace;
-    background-color: #0f0f0f;
-    color: #00ff9c;
+    padding: 0;
+    box-sizing: border-box;
 }
 
+body {
+    font-family: "JetBrains Mono", "Fira Code", monospace;
+    background: radial-gradient(circle at top, #0b1a14, #050807);
+    color: #b8ffe3;
+    min-height: 100vh;
+}
+
+/* Zentrale Box */
 .container {
-    max-width: 700px;
-    margin: 80px auto;
-    padding: 30px;
-    background-color: #151515;
-    border: 2px solid #00ff9c;
-    box-shadow: 0 0 20px #00ff9c33;
+    max-width: 800px;
+    margin: 70px auto;
+    padding: 40px;
+    background: rgba(10, 20, 16, 0.85);
+    border-radius: 12px;
+    border: 1px solid #1effa8;
+    box-shadow:
+        0 0 25px rgba(30, 255, 168, 0.15),
+        inset 0 0 30px rgba(30, 255, 168, 0.05);
+    backdrop-filter: blur(6px);
 }
 
+/* Titel */
 h1 {
+    font-size: 3.2em;
     text-align: center;
-    font-size: 3em;
+    margin-bottom: 10px;
+    color: #1effa8;
+    text-shadow: 0 0 12px rgba(30, 255, 168, 0.6);
 }
 
+/* Untertitel */
 .author {
     text-align: center;
-    opacity: 0.8;
+    font-size: 1em;
+    opacity: 0.75;
+    margin-bottom: 35px;
 }
 
+/* Text */
 p {
-    line-height: 1.6;
+    font-size: 1.05em;
+    line-height: 1.7;
+    margin-bottom: 20px;
 }
 
+/* Download Button */
 .download {
-    display: block;
-    margin: 30px auto;
-    padding: 15px;
-    width: fit-content;
-    color: #0f0f0f;
-    background-color: #00ff9c;
+    display: inline-block;
+    margin: 35px auto;
+    padding: 16px 28px;
+    color: #04100b;
+    background: linear-gradient(135deg, #1effa8, #0fdc8f);
     text-decoration: none;
     font-weight: bold;
-    border-radius: 5px;
+    border-radius: 8px;
+    box-shadow:
+        0 0 20px rgba(30, 255, 168, 0.6);
+    transition: all 0.25s ease;
 }
 
 .download:hover {
-    background-color: #00cc7a;
+    transform: translateY(-3px) scale(1.03);
+    box-shadow:
+        0 0 35px rgba(30, 255, 168, 0.9);
 }
 
+/* Footer */
 footer {
-    margin-top: 40px;
+    margin-top: 45px;
+    padding-top: 20px;
+    border-top: 1px dashed rgba(30, 255, 168, 0.3);
     text-align: center;
     font-size: 0.9em;
-    opacity: 0.6;
+    opacity: 0.65;
+}
+
+/* Kleine Terminal-Deko */
+.container::before {
+    content: "● ● ●";
+    display: block;
+    margin-bottom: 15px;
+    color: #ff5f56;
+    letter-spacing: 6px;
+    opacity: 0.8;
 }
